@@ -1,0 +1,12 @@
+export { assignmentDescription } from './AssignmentDescription';
+export { assignmentSubmissionDescription } from './AssignmentSubmissionDescription';
+export { batchDescription } from './BatchDescription';
+export { batchEnrollmentDescription } from './BatchEnrollmentDescription';
+export { certificateDescription } from './CertificateDescription';
+export { chapterDescription } from './ChapterDescription';
+export { courseDescription } from './CourseDescription';
+export { courseEnrollmentDescription } from './CourseEnrollmentDescription';
+export { courseProgressDescription } from './CourseProgressDescription';
+export { lessonDescription } from './LessonDescription';
+export { quizDescription } from './QuizDescription';
+export { quizSubmissionDescription } from './QuizSubmissionDescription';
