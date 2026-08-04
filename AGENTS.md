@@ -18,7 +18,9 @@ un import ne franchit pas la frontière d'un package npm. Voir
 [docs/CREDENTIALS.md](docs/CREDENTIALS.md) — c'est le document à lire avant de toucher au
 credential ou à `GenericFunctions.ts`.
 
-Le dépôt n'est pas initialisé sous git (`git init` reste à faire si besoin).
+Le dépôt est sous git, `origin` pointant sur
+`github.com/tsnaketech/n8n-nodes-frappe-learning`. La CI et la publication npm se déclenchent
+depuis GitHub — voir `.github/workflows/`.
 
 ## Structure
 
@@ -180,7 +182,9 @@ satisferait sans rien changer à l'écran. Ne pas réactiver la règle sans en d
 
   Côté framework, en revanche, **v15 et v16 sont interchangeables pour ce nœud** : campagne
   rejouée en entier sur Frappe 16.29.0 / lms 2.61.0. `/api/resource` (REST v1) répond toujours,
-  à côté du nouveau `/api/v2/document` — inutile de migrer —, `limit_start` /
+  à côté de `/api/v2/document` — présent en 15 aussi, mais inutile d'y migrer : la v2 n'y
+  fait pas la même chose qu'en 16 (`document_list` y délègue à `frappe.client.get_list`, là
+  où la 16 le réécrit sur `frappe.qb.get_query`), `limit_start` /
   `limit_page_length` / `filters` / `or_filters` / `order_by` sont inchangés, et les erreurs
   portent encore `exception`, `exc_type` et `_server_messages` que parse `parseFrappeError`.
   Une seule différence observée : un appel non authentifié à `frappe.auth.get_logged_user`
