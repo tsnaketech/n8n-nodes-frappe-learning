@@ -32,7 +32,7 @@ Starte n8n neu und suche im Node-Panel nach „Frappe Learning".
 
 ## Credentials
 
-Dieses Paket verwendet einen einzigen Credential-Typ, **Frappe API** (`frappeApi`) — denselben wie die Nodes Frappe CRM, Frappe Helpdesk, Frappe HRMS, Frappe Insights und Frappe Lending. Ist er bereits konfiguriert, kann der Frappe-Learning-Node ihn direkt auswählen.
+Dieses Paket verwendet einen einzigen Credential-Typ, **Frappe API** (`frappeApi`) — denselben wie die Nodes Frappe CRM, Frappe Helpdesk, Frappe HR, Frappe Insights und Frappe Lending. Ist er bereits konfiguriert, kann der Frappe-Learning-Node ihn direkt auswählen.
 
 ### API-Schlüssel in Frappe erzeugen
 
@@ -184,7 +184,7 @@ Das Feld `name` von Frappe ist das, was jede Operation auf einem einzelnen Dokum
 | Assignment, Assignment Submission | `ASG-00001`, `ASG-SUB-00001` | Nummernkreis                       |
 | Enrollment, Certificate, …        | `a1b2c3d4e5`                 | Zufälliger Hash                    |
 
-Für die per Hash benannten findest du das Dokument besser über ein gefiltertes **Get Many** als durch Raten: `[["member","=","lernende@example.com"],["course","=","python-fuer-einsteiger"]]`.
+Du musst sie kaum je eintippen: Das Feld **Document** durchsucht die Site und zeigt die Kennung neben einer lesbaren Bezeichnung — eine Einschreibung erscheint als `a1b2c3d4e5 — Jane Smith`. Ein gefiltertes **Get Many** wie `[["member","=","lernende@example.com"],["course","=","python-fuer-einsteiger"]]` bleibt der Weg, eine aus einem Ausdruck heraus zu finden.
 
 ### Datums- und Zeitangaben
 
@@ -203,6 +203,23 @@ Frappe meldet Fehler in einem Feld `_server_messages`, das JSON *innerhalb* von 
 ## Verwendung
 
 Jedes Beispiel unten ist ein Node, den du in einen n8n-Workflow einfügen kannst. Ersetze den `credentials`-Block durch deinen eigenen.
+
+### Link-Felder
+
+Felder, die auf einen anderen Frappe-Datensatz zeigen, sind Auswahlfelder statt Freitext. Zwei
+Formen, je nachdem was das Ziel-Doctype enthält:
+
+- **Eine durchsuchbare Liste** für alles, was im Tagesgeschäft wächst — Kurse, Lehrgänge, Lektionen,
+  Mitglieder. Gefiltert wird auf Frappe-Seite, 50 Zeilen pro Seite, und die Liste zeigt eine lesbare
+  Bezeichnung neben der Kennung: `python-for-beginners — Python für Einsteiger`. Jedes behält einen
+  Tab **By Name** für einen wörtlichen Wert oder einen Ausdruck.
+- **Eine Auswahlliste** für die Konfigurations-Doctypes, die eine Administration pflegt —
+  Kategorien, Quellen, Währungen. n8n beschriftet sie mit `… Name or ID`.
+
+Ein Auswahlfeld blockiert nie: Lässt sich die Liste nicht lesen, nimmt der manuelle Modus weiterhin
+die Kennung an. Ein durchsuchbares Feld wird als `{ "__rl": true, "mode": …, "value": … }`
+gespeichert — daher die ausgeschriebene Form in den Beispielen.
+
 
 ### Course — create
 
@@ -244,7 +261,11 @@ Der `name` des neuen Kurses ist ein aus dem Titel abgeleiteter Slug (`python-fue
 	"parameters": {
 		"resource": "chapter",
 		"operation": "create",
-		"course": "python-fuer-einsteiger",
+		"course": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-fuer-einsteiger"
+		},
 		"title": "Erste Schritte"
 	},
 	"type": "n8n-nodes-frappe-learning.frappeLearning",
@@ -264,7 +285,11 @@ Diese Operation läuft über `lms.lms.api.upsert_chapter`, nicht über `POST /ap
 	"parameters": {
 		"resource": "lesson",
 		"operation": "create",
-		"chapter": "0001 Erste Schritte",
+		"chapter": {
+			"__rl": true,
+			"mode": "name",
+			"value": "0001 Erste Schritte"
+		},
 		"title": "Variablen und Typen",
 		"additionalFields": {
 			"body": "## Variablen\n\nEine Variable ist ein Name, der an einen Wert gebunden ist.",
@@ -332,8 +357,16 @@ Das LMS prüft, dass `end_date` nicht vor `start_date` liegt und `start_time` st
 	"parameters": {
 		"resource": "batchEnrollment",
 		"operation": "create",
-		"member": "lernende@example.com",
-		"batch": "python-januar-2026",
+		"member": {
+			"__rl": true,
+			"mode": "name",
+			"value": "lernende@example.com"
+		},
+		"batch": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-januar-2026"
+		},
 		"additionalFields": {
 			"source": "Webseite"
 		}
@@ -357,8 +390,16 @@ Einschreibung in einen einzelnen Kurs, ohne Kursgruppe:
 	"parameters": {
 		"resource": "courseEnrollment",
 		"operation": "create",
-		"member": "lernende@example.com",
-		"course": "python-fuer-einsteiger",
+		"member": {
+			"__rl": true,
+			"mode": "name",
+			"value": "lernende@example.com"
+		},
+		"course": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-fuer-einsteiger"
+		},
 		"additionalFields": {
 			"member_type": "Student",
 			"role": "Member"
@@ -383,13 +424,13 @@ Einschreibung in einen einzelnen Kurs, ohne Kursgruppe:
 		"operation": "create",
 		"title": "Quiz zu Variablen",
 		"passing_percentage": 60,
-		"questions": {
-			"question": [
-				{ "question": "LMS-QST-00001", "marks": 2 },
-				{ "question": "LMS-QST-00002", "marks": 3 }
-			]
-		},
 		"additionalFields": {
+			"questions": {
+				"question": [
+					{ "question": "LMS-QST-00001", "marks": 2 },
+					{ "question": "LMS-QST-00002", "marks": 3 }
+				]
+			},
 			"max_attempts": 2,
 			"shuffle_questions": true,
 			"show_answers": true,
@@ -415,11 +456,19 @@ Bei **Update** wird eine leere Questions-Sammlung *verworfen* statt als `[]` ges
 	"parameters": {
 		"resource": "assignmentSubmission",
 		"operation": "evaluate",
-		"documentId": "ASG-SUB-00001",
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ASG-SUB-00001"
+		},
 		"status": "Pass",
 		"evaluationOptions": {
 			"comments": "<p>Saubere Lösung. Achte auf den Grenzfall leerer Eingabe.</p>",
-			"evaluator": "dozent@acme.io"
+			"evaluator": {
+				"__rl": true,
+				"mode": "name",
+				"value": "dozent@acme.io"
+			}
 		}
 	},
 	"type": "n8n-nodes-frappe-learning.frappeLearning",
@@ -439,12 +488,24 @@ Eine Abgabe ist ein gewöhnliches Dokument, kein „submittable" — Bewerten is
 	"parameters": {
 		"resource": "certificate",
 		"operation": "create",
-		"member": "lernende@example.com",
+		"member": {
+			"__rl": true,
+			"mode": "name",
+			"value": "lernende@example.com"
+		},
 		"issue_date": "2026-02-14",
 		"template": "Certificate",
 		"additionalFields": {
-			"course": "python-fuer-einsteiger",
-			"batch_name": "python-januar-2026",
+			"course": {
+				"__rl": true,
+				"mode": "name",
+				"value": "python-fuer-einsteiger"
+			},
+			"batch_name": {
+				"__rl": true,
+				"mode": "name",
+				"value": "python-januar-2026"
+			},
 			"expiry_date": "2029-02-14",
 			"published": true
 		}
@@ -503,7 +564,11 @@ Jede beschreibbare Ressource, anhand ihrer Dokument-ID:
 	"parameters": {
 		"resource": "course",
 		"operation": "delete",
-		"documentId": "python-fuer-einsteiger"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-fuer-einsteiger"
+		}
 	},
 	"type": "n8n-nodes-frappe-learning.frappeLearning",
 	"typeVersion": 1,

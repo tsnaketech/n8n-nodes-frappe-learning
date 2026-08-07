@@ -40,11 +40,13 @@ const courseFields: INodeProperties[] = [
 		description: 'Gradient of the thumbnail shown when the course has no image',
 	},
 	{
-		displayName: 'Category',
+		displayName: 'Category Name or ID',
 		name: 'category',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLmsCategories' },
 		default: '',
-		description: 'Link to an LMS Category record',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Course Price',
@@ -54,11 +56,13 @@ const courseFields: INodeProperties[] = [
 		description: 'Price of the course in the "Currency" given. Required when "Paid Course" is on.',
 	},
 	{
-		displayName: 'Currency',
+		displayName: 'Currency Name or ID',
 		name: 'currency',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCurrencies' },
 		default: '',
-		description: 'Link to a Currency record, e.g. EUR',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Description',
@@ -85,12 +89,13 @@ const courseFields: INodeProperties[] = [
 			'Whether to issue a certificate of completion. Incompatible with "Paid Certificate": the LMS rejects both at once.',
 	},
 	{
-		displayName: 'Evaluator',
+		displayName: 'Evaluator Name or ID',
 		name: 'evaluator',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCourseEvaluators' },
 		default: '',
 		description:
-			'Link to a Course Evaluator record, whose "name" is the evaluator\'s e-mail address. Required for a paid certificate.',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Featured',
@@ -179,8 +184,7 @@ const courseFields: INodeProperties[] = [
 		name: 'title',
 		type: 'string',
 		default: '',
-		description:
-			'Title of the course. It also generates the document\'s "name", as a slug.',
+		description: 'Title of the course. It also generates the document\'s "name", as a slug.',
 	},
 	{
 		displayName: 'Upcoming',
@@ -199,7 +203,18 @@ const courseFields: INodeProperties[] = [
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['title', 'description', 'short_introduction', 'instructors'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const COURSE_REQUIRED_ON_CREATE = [
+	'title',
+	'short_introduction',
+	'description',
+	'instructors',
+];
 
 export const courseDescription: INodeProperties[] = [
 	operationsFor('course', 'course'),
@@ -210,8 +225,7 @@ export const courseDescription: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['course'], operation: ['create'] } },
-		description:
-			'Title of the course. It also generates the document\'s "name", as a slug.',
+		description: 'Title of the course. It also generates the document\'s "name", as a slug.',
 	},
 	{
 		displayName: 'Short Introduction',
@@ -247,6 +261,8 @@ export const courseDescription: INodeProperties[] = [
 	documentIdField(
 		'course',
 		'The Frappe record\'s "name" field. For a course it is a slug derived from the title, e.g. python-for-beginners.',
+		undefined,
+		'python-for-beginners',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -255,7 +271,7 @@ export const courseDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['course'], operation: ['create'] } },
-		options: omitFields(courseFields, REQUIRED_ON_CREATE),
+		options: omitFields(courseFields, COURSE_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

@@ -52,11 +52,13 @@ const batchFields: INodeProperties[] = [
 		description: 'Full presentation of the batch. A Text Editor field: it accepts HTML.',
 	},
 	{
-		displayName: 'Category',
+		displayName: 'Category Name or ID',
 		name: 'category',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getLmsCategories' },
 		default: '',
-		description: 'Link to an LMS Category record',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Certification',
@@ -77,12 +79,13 @@ const batchFields: INodeProperties[] = [
 		description: 'Service used for the live classes of this batch',
 	},
 	{
-		displayName: 'Confirmation Email Template',
+		displayName: 'Confirmation Email Template Name or ID',
 		name: 'confirmation_email_template',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getEmailTemplates' },
 		default: '',
 		description:
-			'Link to an Email Template record, used for the e-mail sent on every enrollment',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Courses',
@@ -94,11 +97,13 @@ const batchFields: INodeProperties[] = [
 			'Comma-separated "name" fields of LMS Course records. The node turns them into rows of the Batch Course table. Enrolling a student in the batch enrolls them in these courses too.',
 	},
 	{
-		displayName: 'Currency',
+		displayName: 'Currency Name or ID',
 		name: 'currency',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCurrencies' },
 		default: '',
-		description: 'Link to a Currency record, e.g. EUR',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Description',
@@ -121,8 +126,7 @@ const batchFields: INodeProperties[] = [
 		type: 'string',
 		default: '',
 		placeholder: '17:00:00',
-		description:
-			'End time of the sessions, as HH:mm:ss. Must be strictly later than "Start Time".',
+		description: 'End time of the sessions, as HH:mm:ss. Must be strictly later than "Start Time".',
 	},
 	{
 		displayName: 'Evaluation',
@@ -139,11 +143,13 @@ const batchFields: INodeProperties[] = [
 		description: 'Deadline for taking the certification evaluation',
 	},
 	{
-		displayName: 'Google Meet Account',
+		displayName: 'Google Meet Account Name or ID',
 		name: 'google_meet_account',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getGoogleMeetAccounts' },
 		default: '',
-		description: 'Link to an LMS Google Meet Settings record',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Instructors',
@@ -221,11 +227,13 @@ const batchFields: INodeProperties[] = [
 		description: 'Start time of the sessions, as HH:mm:ss',
 	},
 	{
-		displayName: 'Timetable Template',
+		displayName: 'Timetable Template Name or ID',
 		name: 'timetable_template',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getTimetableTemplates' },
 		default: '',
-		description: 'Link to an LMS Timetable Template record',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Timezone',
@@ -240,8 +248,7 @@ const batchFields: INodeProperties[] = [
 		name: 'title',
 		type: 'string',
 		default: '',
-		description:
-			'Title of the batch. It also generates the document\'s "name", as a slug.',
+		description: 'Title of the batch. It also generates the document\'s "name", as a slug.',
 	},
 	{
 		displayName: 'Video Link',
@@ -251,28 +258,36 @@ const batchFields: INodeProperties[] = [
 		description: 'Path of a preview video already uploaded to Frappe',
 	},
 	{
-		displayName: 'Zoom Account',
+		displayName: 'Zoom Account Name or ID',
 		name: 'zoom_account',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getZoomAccounts' },
 		default: '',
-		description: 'Link to an LMS Zoom Settings record',
+		description:
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 ];
 
-const REQUIRED_ON_CREATE = [
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const BATCH_REQUIRED_ON_CREATE = [
 	'title',
 	'description',
 	'batch_details',
+	'instructors',
 	'start_date',
 	'end_date',
 	'start_time',
 	'end_time',
 	'timezone',
-	'instructors',
 ];
 
 export const batchDescription: INodeProperties[] = [
-	operationsFor('batch', 'batch'),
+	operationsFor('batch', 'batch', 'batches'),
 	{
 		displayName: 'Title',
 		name: 'title',
@@ -280,8 +295,7 @@ export const batchDescription: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['batch'], operation: ['create'] } },
-		description:
-			'Title of the batch. It also generates the document\'s "name", as a slug.',
+		description: 'Title of the batch. It also generates the document\'s "name", as a slug.',
 	},
 	{
 		displayName: 'Description',
@@ -348,8 +362,7 @@ export const batchDescription: INodeProperties[] = [
 		default: '17:00:00',
 		required: true,
 		displayOptions: { show: { resource: ['batch'], operation: ['create'] } },
-		description:
-			'End time of the sessions, as HH:mm:ss. Must be strictly later than "Start Time".',
+		description: 'End time of the sessions, as HH:mm:ss. Must be strictly later than "Start Time".',
 	},
 	{
 		displayName: 'Timezone',
@@ -364,6 +377,8 @@ export const batchDescription: INodeProperties[] = [
 	documentIdField(
 		'batch',
 		'The Frappe record\'s "name" field. For a batch it is a slug derived from the title, e.g. python-january-2026.',
+		undefined,
+		'python-january-2026',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -372,7 +387,7 @@ export const batchDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['batch'], operation: ['create'] } },
-		options: omitFields(batchFields, REQUIRED_ON_CREATE),
+		options: omitFields(batchFields, BATCH_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

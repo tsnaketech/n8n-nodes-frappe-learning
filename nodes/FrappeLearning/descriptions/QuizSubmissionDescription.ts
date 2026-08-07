@@ -14,6 +14,7 @@ export const quizSubmissionDescription: INodeProperties[] = [
 		'quizSubmission',
 		'The Frappe record\'s "name" field. It is a hash — read it from "Get Many" filtered on quiz and member.',
 		['get'],
+		'a3f9c2e1b7',
 	),
 	...getManyFields('quizSubmission'),
 ];

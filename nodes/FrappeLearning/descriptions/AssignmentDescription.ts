@@ -16,9 +16,27 @@ const assignmentFields: INodeProperties[] = [
 	{
 		displayName: 'Course',
 		name: 'course',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to an LMS Course record, e.g. python-for-beginners',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLmsCourse',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'python-for-beginners',
+			},
+		],
 	},
 	{
 		displayName: 'Grade Assignment',
@@ -62,11 +80,17 @@ const assignmentFields: INodeProperties[] = [
 			{ name: 'URL', value: 'URL' },
 		],
 		default: 'Text',
-		description: 'Form the student\'s submission is expected to take',
+		description: "Form the student's submission is expected to take",
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['title', 'question', 'type'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const ASSIGNMENT_REQUIRED_ON_CREATE = ['title', 'question', 'type'];
 
 export const assignmentDescription: INodeProperties[] = [
 	operationsFor('assignment', 'assignment'),
@@ -103,11 +127,13 @@ export const assignmentDescription: INodeProperties[] = [
 		default: 'Text',
 		required: true,
 		displayOptions: { show: { resource: ['assignment'], operation: ['create'] } },
-		description: 'Form the student\'s submission is expected to take',
+		description: "Form the student's submission is expected to take",
 	},
 	documentIdField(
 		'assignment',
 		'The Frappe record\'s "name" field. For an assignment it looks like ASG-00001.',
+		undefined,
+		'ASG-00001',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -116,7 +142,7 @@ export const assignmentDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['assignment'], operation: ['create'] } },
-		options: omitFields(assignmentFields, REQUIRED_ON_CREATE),
+		options: omitFields(assignmentFields, ASSIGNMENT_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

@@ -27,9 +27,27 @@ const lessonFields: INodeProperties[] = [
 	{
 		displayName: 'Chapter',
 		name: 'chapter',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to a Course Chapter record',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchCourseChapter',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: '0001 Introduction',
+			},
+		],
 	},
 	{
 		displayName: 'Content (EditorJS JSON)',
@@ -101,22 +119,46 @@ const lessonFields: INodeProperties[] = [
 		name: 'youtube',
 		type: 'string',
 		default: '',
-		description: 'ID or URL of the lesson\'s YouTube video',
+		description: "ID or URL of the lesson's YouTube video",
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['chapter', 'title'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const LESSON_REQUIRED_ON_CREATE = ['chapter', 'title'];
 
 export const lessonDescription: INodeProperties[] = [
 	operationsFor('lesson', 'lesson'),
 	{
 		displayName: 'Chapter',
 		name: 'chapter',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { resource: ['lesson'], operation: ['create'] } },
 		description: 'Link to a Course Chapter record',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchCourseChapter',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: '0001 Introduction',
+			},
+		],
 	},
 	{
 		displayName: 'Title',
@@ -130,6 +172,8 @@ export const lessonDescription: INodeProperties[] = [
 	documentIdField(
 		'lesson',
 		'The Frappe record\'s "name" field. For a lesson it looks like "0001 Variables" — a counter followed by the title.',
+		undefined,
+		'0001 Variables',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -138,7 +182,7 @@ export const lessonDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['lesson'], operation: ['create'] } },
-		options: omitFields(lessonFields, REQUIRED_ON_CREATE),
+		options: omitFields(lessonFields, LESSON_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

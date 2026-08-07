@@ -18,25 +18,61 @@ const certificateFields: INodeProperties[] = [
 	{
 		displayName: 'Batch Name',
 		name: 'batch_name',
-		type: 'string',
-		default: '',
-		description:
-			'Link to an LMS Batch record. The field really is called batch_name, not batch.',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
+		description: 'Link to an LMS Batch record. The field really is called batch_name, not batch.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLmsBatch',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'python-january-2026',
+			},
+		],
 	},
 	{
 		displayName: 'Course',
 		name: 'course',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to an LMS Course record, e.g. python-for-beginners',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLmsCourse',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'python-for-beginners',
+			},
+		],
 	},
 	{
-		displayName: 'Evaluator',
+		displayName: 'Evaluator Name or ID',
 		name: 'evaluator',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getCourseEvaluators' },
 		default: '',
 		description:
-			'Link to a Course Evaluator record, whose "name" is the evaluator\'s e-mail address',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	{
 		displayName: 'Expiry Date',
@@ -55,10 +91,27 @@ const certificateFields: INodeProperties[] = [
 	{
 		displayName: 'Member',
 		name: 'member',
-		type: 'string',
-		default: '',
-		placeholder: 'student@example.com',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to a User record, identified by their e-mail address',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchUser',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'member@example.com',
+			},
+		],
 	},
 	{
 		displayName: 'Published',
@@ -69,29 +122,52 @@ const certificateFields: INodeProperties[] = [
 			'Whether the certificate appears on the public list of certified members and is shareable',
 	},
 	{
-		displayName: 'Template',
+		displayName: 'Template Name or ID',
 		name: 'template',
-		type: 'string',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getPrintFormats' },
 		default: '',
-		placeholder: 'Certificate',
 		description:
-			'Link to a Print Format record, the document that decides how the certificate is laid out',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['member', 'issue_date', 'template'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const CERTIFICATE_REQUIRED_ON_CREATE = ['member', 'issue_date', 'template'];
 
 export const certificateDescription: INodeProperties[] = [
 	operationsFor('certificate', 'certificate'),
 	{
 		displayName: 'Member',
 		name: 'member',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
-		placeholder: 'student@example.com',
 		displayOptions: { show: { resource: ['certificate'], operation: ['create'] } },
 		description: 'Link to a User record, identified by their e-mail address',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchUser',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'member@example.com',
+			},
+		],
 	},
 	{
 		displayName: 'Issue Date',
@@ -103,18 +179,21 @@ export const certificateDescription: INodeProperties[] = [
 		description: 'Issue date of the certificate',
 	},
 	{
-		displayName: 'Template',
+		displayName: 'Template Name or ID',
 		name: 'template',
-		type: 'string',
-		default: 'Certificate',
+		type: 'options',
+		typeOptions: { loadOptionsMethod: 'getPrintFormats' },
+		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['certificate'], operation: ['create'] } },
 		description:
-			'Link to a Print Format record, the document that decides how the certificate is laid out',
+			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
 	},
 	documentIdField(
 		'certificate',
 		'The Frappe record\'s "name" field. For a certificate it is a hash — read it from "Get Many" filtered on member and course.',
+		undefined,
+		'a3f9c2e1b7',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -123,7 +202,7 @@ export const certificateDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['certificate'], operation: ['create'] } },
-		options: omitFields(certificateFields, REQUIRED_ON_CREATE),
+		options: omitFields(certificateFields, CERTIFICATE_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

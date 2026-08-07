@@ -13,11 +13,12 @@ import { documentIdField, getManyFields, readOperationsFor } from './CommonDescr
  * `member` gives the detail behind the percentage shown on the enrollment.
  */
 export const courseProgressDescription: INodeProperties[] = [
-	readOperationsFor('courseProgress', 'course progress'),
+	readOperationsFor('courseProgress', 'course progress record', 'course progress records'),
 	documentIdField(
 		'courseProgress',
 		'The Frappe record\'s "name" field. It is a hash — read it from "Get Many" filtered on member and lesson.',
 		['get'],
+		'a3f9c2e1b7',
 	),
 	...getManyFields('courseProgress'),
 ];

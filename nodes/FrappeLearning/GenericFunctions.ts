@@ -30,13 +30,22 @@ const AUTO_PAGE_SIZE = 100;
 const MAX_AUTO_PAGES = 1000;
 
 /**
- * Frappe application paths mounted as SPAs. They are not part of the API — `/api/...`
- * always lives at the site root. Stripping them lets a user paste the URL their browser
- * displays (e.g. https://site/crm) instead of the bare site root.
+ * Frappe application paths mounted as single-page apps. They are not part of the API —
+ * `/api/...` always lives at the site root. Stripping them lets a user paste the URL their
+ * browser displays (e.g. https://site/desk/hrms) instead of the bare site root.
+ *
+ * Leaving the path in place does not fail loudly: Frappe serves the SPA's `index.html` with
+ * **HTTP 200** for `/crm/api/method/...`, so the node would parse HTML as a document.
+ *
+ * Mirror of the list in this package's `credentials/FrappeApi.credentials.ts`, which cannot
+ * import this file: a credential is loaded without the node. There the list becomes a regex
+ * alternation — change both together, in all seven packages.
  *
  * `desk` is the Frappe v16 mount for the Desk, which lived at `app` up to v15. Both are
  * listed so the same credential works against either major version. Since v16 the Desk URL
  * also carries the workspace — `/desk/hrms` for Frappe HR — hence the truncation below.
+ * `hrms` comes before `hr` on purpose: the alternation is ordered, and `/hrms` must not be
+ * matched as `/hr` followed by a stray `ms`.
  */
 const SPA_MOUNT_PATHS = [
 	'desk',
@@ -262,8 +271,13 @@ export async function frappeApiRequest<T = IDataObject>(
  * Calls a whitelisted Frappe method under `/api/method/` and unwraps the `{ "message": ... }`
  * envelope those endpoints use — `/api/resource/` answers with `{ "data": ... }` instead.
  *
- * Needed for the operations the REST resource API cannot express, `frappe.client.submit`
- * first among them: submitting a document is a docstatus transition, not a field update.
+ * Needed for the operations the REST resource API cannot express. In this node that is the
+ * LMS app's own API (`lms.lms.api.*`): creating a lesson, upserting a chapter and the four
+ * `delete_*` endpoints, which run the app's own permission checks
+ * (`can_modify_course()`) and cascade to the child records the resource route would leave
+ * behind. No LMS doctype exposed here is submittable, so — unlike the HRMS, Lending and
+ * generic packages, which share this helper verbatim — `frappe.client.submit` is never
+ * called from this node.
  */
 export async function frappeMethodRequest<T = IDataObject>(
 	this: IExecuteFunctions,

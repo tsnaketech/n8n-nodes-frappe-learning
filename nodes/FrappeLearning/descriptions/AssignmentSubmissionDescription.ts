@@ -25,9 +25,27 @@ const submissionFields: INodeProperties[] = [
 	{
 		displayName: 'Assignment',
 		name: 'assignment',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to an LMS Assignment record, e.g. ASG-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLmsAssignment',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ASG-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Assignment Attachment',
@@ -49,26 +67,78 @@ const submissionFields: INodeProperties[] = [
 	{
 		displayName: 'Evaluator',
 		name: 'evaluator',
-		type: 'string',
-		default: '',
-		placeholder: 'correcteur@example.com',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to a User record: who graded the submission',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchUser',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'member@example.com',
+			},
+		],
 	},
 	{
 		displayName: 'Lesson',
 		name: 'lesson',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description:
 			'Link to a Course Lesson record. This is where the doctype infers the course from.',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchCourseLesson',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: '0001 Variables',
+			},
+		],
 	},
 	{
 		displayName: 'Member',
 		name: 'member',
-		type: 'string',
-		default: '',
-		placeholder: 'student@example.com',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		description: 'Link to a User record, identified by their e-mail address',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchUser',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'member@example.com',
+			},
+		],
 	},
 	{
 		displayName: 'Status',
@@ -85,33 +155,75 @@ const submissionFields: INodeProperties[] = [
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['assignment', 'member'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const ASSIGNMENT_SUBMISSION_REQUIRED_ON_CREATE = ['assignment', 'member'];
 
 export const assignmentSubmissionDescription: INodeProperties[] = [
 	gradingOperationsFor('assignmentSubmission', 'assignment submission'),
 	{
 		displayName: 'Assignment',
 		name: 'assignment',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { resource: ['assignmentSubmission'], operation: ['create'] } },
 		description: 'Link to an LMS Assignment record, e.g. ASG-00001',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchLmsAssignment',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'ASG-00001',
+			},
+		],
 	},
 	{
 		displayName: 'Member',
 		name: 'member',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
-		placeholder: 'student@example.com',
 		displayOptions: { show: { resource: ['assignmentSubmission'], operation: ['create'] } },
 		description: 'Link to a User record, identified by their e-mail address',
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'searchUser',
+					searchable: true,
+					searchFilterRequired: false,
+				},
+			},
+			{
+				displayName: 'By Name',
+				name: 'name',
+				type: 'string',
+				placeholder: 'member@example.com',
+			},
+		],
 	},
 	documentIdField(
 		'assignmentSubmission',
 		'The Frappe record\'s "name" field. For a submission it looks like ASG-SUB-00001.',
 		['get', 'update', 'delete', 'evaluate'],
+		'ASG-SUB-00001',
 	),
 	{
 		displayName: 'Status',
@@ -147,11 +259,27 @@ export const assignmentSubmissionDescription: INodeProperties[] = [
 			{
 				displayName: 'Evaluator',
 				name: 'evaluator',
-				type: 'string',
-				default: '',
-				placeholder: 'correcteur@example.com',
-				description:
-					'Link to a User record. By default the existing field is left as-is.',
+				type: 'resourceLocator',
+				default: { mode: 'list', value: '' },
+				description: 'Link to a User record. By default the existing field is left as-is.',
+				modes: [
+					{
+						displayName: 'From List',
+						name: 'list',
+						type: 'list',
+						typeOptions: {
+							searchListMethod: 'searchUser',
+							searchable: true,
+							searchFilterRequired: false,
+						},
+					},
+					{
+						displayName: 'By Name',
+						name: 'name',
+						type: 'string',
+						placeholder: 'member@example.com',
+					},
+				],
 			},
 		],
 	},
@@ -162,7 +290,7 @@ export const assignmentSubmissionDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['assignmentSubmission'], operation: ['create'] } },
-		options: omitFields(submissionFields, REQUIRED_ON_CREATE),
+		options: omitFields(submissionFields, ASSIGNMENT_SUBMISSION_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',

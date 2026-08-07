@@ -32,7 +32,7 @@ Restart n8n, then search for "Frappe Learning" in the node panel.
 
 ## Credentials
 
-This package uses a single credential type, **Frappe API** (`frappeApi`) — the *same* credential type as the Frappe CRM, Frappe Helpdesk, Frappe HRMS, Frappe Insights and Frappe Lending nodes. If you already have it configured, the Frappe Learning node can select it directly.
+This package uses a single credential type, **Frappe API** (`frappeApi`) — the *same* credential type as the Frappe CRM, Frappe Helpdesk, Frappe HR, Frappe Insights and Frappe Lending nodes. If you already have it configured, the Frappe Learning node can select it directly.
 
 ### Generating API keys in Frappe
 
@@ -184,7 +184,7 @@ Frappe's `name` field is what every single-document operation takes, and Frappe 
 | Assignment, Assignment Submission | `ASG-00001`, `ASG-SUB-00001` | Series                        |
 | Enrollment, Certificate, …        | `a1b2c3d4e5`                 | Random hash                   |
 
-For the hash-named ones, find the document with **Get Many** and a filter rather than guessing: `[["member","=","student@example.com"],["course","=","python-for-beginners"]]`.
+You rarely have to type any of these: the **Document** field searches the site and shows the identifier next to a readable label — an enrollment appears as `a1b2c3d4e5 — Jane Smith`. **Get Many** with a filter such as `[["member","=","student@example.com"],["course","=","python-for-beginners"]]` remains the way to find one from an expression.
 
 ### Dates and times
 
@@ -203,6 +203,23 @@ Frappe reports errors in a `_server_messages` field that contains JSON encoded *
 ## Usage
 
 Each example below is a node you can paste into an n8n workflow. Replace the `credentials` block with your own credential.
+
+### Link fields
+
+Fields that point at another Frappe record are pickers, not free text. Two shapes, chosen by what
+the target doctype holds:
+
+- **A searchable list** for anything the day fills up — courses, batches, lessons, members.
+  Filtering happens on the Frappe side, 50 rows at a time, and the list shows a readable label
+  beside the identifier: `python-for-beginners — Python for Beginners`. Every one of them keeps a
+  **By Name** tab for a literal value or an expression.
+- **A dropdown** for the configuration doctypes an administrator maintains — designations, leave
+  types, currencies. n8n labels these `… Name or ID`.
+
+A picker never blocks you: if the list cannot be read, the manual mode still accepts the identifier.
+Note that a searchable field is stored as `{ "__rl": true, "mode": …, "value": … }`, which is why
+the examples below spell it out.
+
 
 ### Course — create
 
@@ -244,7 +261,11 @@ The new course's `name` is a slug derived from the title (`python-for-beginners`
 	"parameters": {
 		"resource": "chapter",
 		"operation": "create",
-		"course": "python-for-beginners",
+		"course": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-for-beginners"
+		},
 		"title": "Getting Started"
 	},
 	"type": "n8n-nodes-frappe-learning.frappeLearning",
@@ -264,7 +285,11 @@ This one goes through `lms.lms.api.upsert_chapter`, not `POST /api/resource`, so
 	"parameters": {
 		"resource": "lesson",
 		"operation": "create",
-		"chapter": "0001 Getting Started",
+		"chapter": {
+			"__rl": true,
+			"mode": "name",
+			"value": "0001 Getting Started"
+		},
 		"title": "Variables and Types",
 		"additionalFields": {
 			"body": "## Variables\n\nA variable is a name bound to a value.",
@@ -332,8 +357,16 @@ The LMS validates that `end_date` is not before `start_date`, and that `start_ti
 	"parameters": {
 		"resource": "batchEnrollment",
 		"operation": "create",
-		"member": "student@example.com",
-		"batch": "python-january-2026",
+		"member": {
+			"__rl": true,
+			"mode": "name",
+			"value": "student@example.com"
+		},
+		"batch": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-january-2026"
+		},
 		"additionalFields": {
 			"source": "Website"
 		}
@@ -357,8 +390,16 @@ Enrolling in a single course, without a batch:
 	"parameters": {
 		"resource": "courseEnrollment",
 		"operation": "create",
-		"member": "student@example.com",
-		"course": "python-for-beginners",
+		"member": {
+			"__rl": true,
+			"mode": "name",
+			"value": "student@example.com"
+		},
+		"course": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-for-beginners"
+		},
 		"additionalFields": {
 			"member_type": "Student",
 			"role": "Member"
@@ -383,13 +424,13 @@ Enrolling in a single course, without a batch:
 		"operation": "create",
 		"title": "Variables Quiz",
 		"passing_percentage": 60,
-		"questions": {
-			"question": [
-				{ "question": "LMS-QST-00001", "marks": 2 },
-				{ "question": "LMS-QST-00002", "marks": 3 }
-			]
-		},
 		"additionalFields": {
+			"questions": {
+				"question": [
+					{ "question": "LMS-QST-00001", "marks": 2 },
+					{ "question": "LMS-QST-00002", "marks": 3 }
+				]
+			},
 			"max_attempts": 2,
 			"shuffle_questions": true,
 			"show_answers": true,
@@ -415,11 +456,19 @@ On **Update**, an empty Questions collection is *dropped* rather than sent as `[
 	"parameters": {
 		"resource": "assignmentSubmission",
 		"operation": "evaluate",
-		"documentId": "ASG-SUB-00001",
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "ASG-SUB-00001"
+		},
 		"status": "Pass",
 		"evaluationOptions": {
 			"comments": "<p>Clean solution. Watch the edge case on empty input.</p>",
-			"evaluator": "teacher@acme.io"
+			"evaluator": {
+				"__rl": true,
+				"mode": "name",
+				"value": "teacher@acme.io"
+			}
 		}
 	},
 	"type": "n8n-nodes-frappe-learning.frappeLearning",
@@ -439,12 +488,24 @@ A submission is a plain document, not a submittable one, so grading is a field u
 	"parameters": {
 		"resource": "certificate",
 		"operation": "create",
-		"member": "student@example.com",
+		"member": {
+			"__rl": true,
+			"mode": "name",
+			"value": "student@example.com"
+		},
 		"issue_date": "2026-02-14",
 		"template": "Certificate",
 		"additionalFields": {
-			"course": "python-for-beginners",
-			"batch_name": "python-january-2026",
+			"course": {
+				"__rl": true,
+				"mode": "name",
+				"value": "python-for-beginners"
+			},
+			"batch_name": {
+				"__rl": true,
+				"mode": "name",
+				"value": "python-january-2026"
+			},
 			"expiry_date": "2029-02-14",
 			"published": true
 		}
@@ -503,7 +564,11 @@ Any writable resource, given its document ID:
 	"parameters": {
 		"resource": "course",
 		"operation": "delete",
-		"documentId": "python-for-beginners"
+		"documentId": {
+			"__rl": true,
+			"mode": "name",
+			"value": "python-for-beginners"
+		}
 	},
 	"type": "n8n-nodes-frappe-learning.frappeLearning",
 	"typeVersion": 1,

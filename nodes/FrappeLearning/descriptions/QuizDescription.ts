@@ -31,8 +31,7 @@ const quizFields: INodeProperties[] = [
 		name: 'limit_questions_to',
 		type: 'number',
 		default: 0,
-		description:
-			'Number of questions drawn at random from those of the quiz. 0 means all of them.',
+		description: 'Number of questions drawn at random from those of the quiz. 0 means all of them.',
 	},
 	{
 		displayName: 'Marks to Cut',
@@ -116,15 +115,20 @@ const quizFields: INodeProperties[] = [
 		name: 'title',
 		type: 'string',
 		default: '',
-		description:
-			'Title of the quiz. It also generates the document\'s "name", as a slug.',
+		description: 'Title of the quiz. It also generates the document\'s "name", as a slug.',
 	},
 ];
 
-const REQUIRED_ON_CREATE = ['title', 'passing_percentage'];
+/**
+ * Fields exposed at the top level on create, outside the collection.
+ *
+ * The node imports this list to know which parameters to read there, so the fields
+ * drawn here and the fields sent cannot drift apart.
+ */
+export const QUIZ_REQUIRED_ON_CREATE = ['title', 'passing_percentage'];
 
 export const quizDescription: INodeProperties[] = [
-	operationsFor('quiz', 'quiz'),
+	operationsFor('quiz', 'quiz', 'quizzes'),
 	{
 		displayName: 'Title',
 		name: 'title',
@@ -132,8 +136,7 @@ export const quizDescription: INodeProperties[] = [
 		default: '',
 		required: true,
 		displayOptions: { show: { resource: ['quiz'], operation: ['create'] } },
-		description:
-			'Title of the quiz. It also generates the document\'s "name", as a slug.',
+		description: 'Title of the quiz. It also generates the document\'s "name", as a slug.',
 	},
 	{
 		displayName: 'Passing Percentage',
@@ -148,6 +151,8 @@ export const quizDescription: INodeProperties[] = [
 	documentIdField(
 		'quiz',
 		'The Frappe record\'s "name" field. For a quiz it is a slug derived from the title, e.g. quiz-variables.',
+		undefined,
+		'quiz-variables',
 	),
 	{
 		displayName: 'Additional Fields',
@@ -156,7 +161,7 @@ export const quizDescription: INodeProperties[] = [
 		placeholder: 'Add field',
 		default: {},
 		displayOptions: { show: { resource: ['quiz'], operation: ['create'] } },
-		options: omitFields(quizFields, REQUIRED_ON_CREATE),
+		options: omitFields(quizFields, QUIZ_REQUIRED_ON_CREATE),
 	},
 	{
 		displayName: 'Update Fields',
